@@ -1,0 +1,6 @@
+flask>=3.0
+pandas
+numpy
+joblib
+# versi dikunci sama dengan saat model disimpan (menghindari peringatan/error saat unpickle)
+scikit-learn==1.9.1

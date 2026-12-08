@@ -1,0 +1,86 @@
+{% extends "base.html" %}{% block title %}Prediksi Individu{% endblock %}
+{% block content %}
+<h1>Prediksi risiko gagal bayar satu nasabah</h1>
+<p class="lead">Isi data nasabah (23 isian), pilih model, lalu lihat peluang gagal bayar bulan berikutnya.</p>
+
+{% if error %}<div class="err">{{ error }}</div>{% endif %}
+{% if result %}
+<section id="hasil" class="card hasil {{ 'high' if result.label == 'Berisiko' else 'low' }}">
+  <div class="hasil-top">
+    <div><small>Risiko gagal bayar ({{ result.model }})</small>
+      <div class="big">{{ '%.1f'|format(result.risiko_persen) }}%</div>
+    </div>
+    <span class="badge {{ 'high' if result.label == 'Berisiko' else 'low' }} lg">{{ result.label }}</span>
+  </div>
+  <div class="bar">
+    <div class="fill" style="width:{{ '%.1f'|format(result.risiko_persen) }}%"></div>
+    <div class="thr" style="left:{{ '%.0f'|format(result.threshold*100) }}%"><span>batas {{
+        '%.0f'|format(result.threshold*100) }}%</span></div>
+  </div>
+  <ul class="expl">{% for t in penjelasan %}<li>{{ t }}</li>{% endfor %}</ul>
+  <details>
+    <summary>Bandingkan dengan 5 model lain</summary>
+    <table>
+      <tr>
+        <th>Model</th>
+        <th>Risiko</th>
+        <th>Batas</th>
+        <th>Label</th>
+      </tr>
+      {% for r in semua %}<tr>
+        <td>{{ r.model }}</td>
+        <td>{{ '%.1f'|format(r.risiko_persen) }}%</td>
+        <td>{{ '%.0f'|format(r.threshold*100) }}%</td>
+        <td><span class="badge {{ 'high' if r.label == 'Berisiko' else 'low' }}">{{ r.label }}</span></td>
+      </tr>{% endfor %}
+    </table>
+  </details>
+</section>
+{% endif %}
+
+<form method="post" action="#hasil" id="form">
+  <fieldset>
+    <legend>Model</legend>
+    <div class="fields">
+      <div><label for="model">Pilih model</label>
+        <select id="model" name="model">{% for m in models %}<option {{ 'selected' if m==nama_model }}>{{ m }}</option>
+          {% endfor %}</select>
+      </div>
+    </div>
+  </fieldset>
+  {% for g in groups %}
+  <fieldset>
+    <legend>{{ loop.index }}. {{ g }}</legend>
+    {% if g == 'Status pembayaran' %}<p class="hint">{{ pay_help }}</p>{% endif %}
+    <div class="fields">
+      {% for f in fields if f.group == g %}
+      <div><label for="{{ f.name }}">{{ f.label }}</label>
+        {% if f.kind == 'select' %}
+        <select id="{{ f.name }}" name="{{ f.name }}">{% for k, v in f.options.items() %}<option value="{{ k }}"
+            {{ 'selected' if values[f.name]|int==k }}>{{ v }}</option>{% endfor %}</select>
+        {% else %}
+        <input type="number" id="{{ f.name }}" name="{{ f.name }}" min="{{ f.min }}" max="{{ f.max }}"
+          step="{{ f.step }}" value="{{ values[f.name]|int }}" required>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </fieldset>
+  {% endfor %}
+  <div class="actions">
+    <button type="submit">Prediksi</button>
+    <button type="button" class="ghost" id="btn-contoh">Isi contoh</button>
+    <span id="contoh-info" class="hint"></span>
+  </div>
+</form>
+<p class="note">Hanya untuk demonstrasi akademik, bukan pengganti keputusan kredit yang sebenarnya.</p>
+<script>
+  const CONTOH = {{ contoh| tojson }};
+  let next = 0;
+  document.getElementById('btn-contoh').addEventListener('click', () => {
+    const c = CONTOH[next % CONTOH.length]; next++;
+    for (const [k, v] of Object.entries(c.data)) { const el = document.getElementById(k); if (el) el.value = v; }
+    document.getElementById('contoh-info').textContent = c.judul + ' (klik lagi untuk contoh lain)';
+  });
+</script>
+{% endblock %}

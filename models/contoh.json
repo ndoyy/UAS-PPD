@@ -1,0 +1,58 @@
+[
+ {
+  "judul": "Contoh nasabah berisiko (data asli, aktual gagal bayar)",
+  "data": {
+   "LIMIT_BAL": 10000,
+   "SEX": 1,
+   "EDUCATION": 2,
+   "MARRIAGE": 1,
+   "AGE": 27,
+   "PAY_1": 4,
+   "PAY_2": 3,
+   "PAY_3": 3,
+   "PAY_4": 2,
+   "PAY_5": 3,
+   "PAY_6": 2,
+   "BILL_AMT1": 3462,
+   "BILL_AMT2": 4150,
+   "BILL_AMT3": 3940,
+   "BILL_AMT4": 4720,
+   "BILL_AMT5": 4500,
+   "BILL_AMT6": 4282,
+   "PAY_AMT1": 900,
+   "PAY_AMT2": 0,
+   "PAY_AMT3": 1000,
+   "PAY_AMT4": 0,
+   "PAY_AMT5": 0,
+   "PAY_AMT6": 433
+  }
+ },
+ {
+  "judul": "Contoh nasabah aman (data asli, aktual lancar)",
+  "data": {
+   "LIMIT_BAL": 450000,
+   "SEX": 2,
+   "EDUCATION": 2,
+   "MARRIAGE": 1,
+   "AGE": 46,
+   "PAY_1": -2,
+   "PAY_2": -2,
+   "PAY_3": -2,
+   "PAY_4": -2,
+   "PAY_5": -2,
+   "PAY_6": -2,
+   "BILL_AMT1": 30535,
+   "BILL_AMT2": 83371,
+   "BILL_AMT3": 17471,
+   "BILL_AMT4": 10342,
+   "BILL_AMT5": 51786,
+   "BILL_AMT6": 45747,
+   "PAY_AMT1": 84267,
+   "PAY_AMT2": 17566,
+   "PAY_AMT3": 10401,
+   "PAY_AMT4": 52045,
+   "PAY_AMT5": 45812,
+   "PAY_AMT6": 169
+  }
+ }
+]
