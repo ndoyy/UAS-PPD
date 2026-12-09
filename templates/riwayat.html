@@ -1,0 +1,76 @@
+{% extends "base.html" %}{% block title %}Riwayat Prediksi{% endblock %}
+{% block content %}
+<h1>Riwayat prediksi</h1>
+<p class="lead">Setiap prediksi dari halaman Prediksi Individu dan Prediksi CSV tercatat di sini: kapan, model apa,
+  dan hasilnya.</p>
+
+<form method="get" action="{{ url_for('riwayat.index') }}">
+  <fieldset>
+    <legend>Filter</legend>
+    <div class="fields four">
+      <div><label for="sumber">Halaman</label>
+        <select id="sumber" name="sumber">
+          <option value="">Semua</option>{% for s in sumber_list %}<option {{ 'selected' if f.sumber==s }}>{{ s }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div><label for="model">Model</label>
+        <select id="model" name="model">
+          <option value="">Semua</option>{% for m in models %}<option {{ 'selected' if f.model==m }}>{{ m }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div><label for="dari">Dari tanggal</label><input type="date" id="dari" name="dari" value="{{ f.dari }}"></div>
+      <div><label for="sampai">Sampai tanggal</label><input type="date" id="sampai" name="sampai" value="{{ f.sampai }}"></div>
+    </div>
+    <div class="actions" style="margin-top:14px">
+      <button type="submit">Terapkan</button>
+      <a class="btn ghost" href="{{ url_for('riwayat.index') }}">Reset</a>
+      <a class="btn ghost" href="{{ url_for('riwayat.unduh') }}{{ '?' ~ query if query }}">Unduh riwayat (CSV)</a>
+    </div>
+  </fieldset>
+</form>
+
+{% if error %}<div class="err">{{ error }}</div>{% endif %}
+
+<div class="kpis">
+  <div class="kpi"><small>Catatan prediksi</small><b>{{ '{:,}'.format(ringkas.n_catatan) }}</b></div>
+  <div class="kpi"><small>Nasabah diprediksi</small><b>{{ '{:,}'.format(ringkas.n_nasabah) }}</b></div>
+  <div class="kpi risk"><small>Nasabah berisiko</small><b>{{ '{:,}'.format(ringkas.n_berisiko) }}</b></div>
+  <div class="kpi"><small>Total semua catatan</small><b>{{ '{:,}'.format(total) }}</b></div>
+</div>
+
+{% if rows %}
+<div class="card table-wrap">
+  <table>
+    <tr>
+      <th>Waktu</th>
+      <th>Halaman</th>
+      <th>Model</th>
+      <th>Nasabah</th>
+      <th>Berisiko</th>
+      <th>Risiko</th>
+      <th>Hasil</th>
+      <th>Keterangan</th>
+    </tr>
+    {% for r in rows %}<tr>
+      <td class="nowrap">{{ r.waktu }}</td>
+      <td>{{ r.sumber }}</td>
+      <td>{{ r.model }}</td>
+      <td>{{ r.jumlah_nasabah }}</td>
+      <td>{{ r.jumlah_berisiko }}</td>
+      <td>{{ '%.1f'|format(r.risiko_persen) }}%{% if r.jumlah_nasabah > 1 %} <small class="hint">rata-rata</small>{%
+        endif %}</td>
+      <td>{% if r.label %}<span class="badge {{ 'high' if r.label == 'Berisiko' else 'low' }}">{{ r.label }}</span>
+        {% else %}{{ r.jumlah_berisiko }} dari {{ r.jumlah_nasabah }} berisiko{% endif %}</td>
+      <td>{{ r.keterangan }}</td>
+    </tr>{% endfor %}
+  </table>
+</div>
+{% elif total %}
+<p class="card">Tidak ada catatan yang cocok dengan filter. <a href="{{ url_for('riwayat.index') }}">Reset filter</a>.</p>
+{% else %}
+<p class="card">Belum ada riwayat. Lakukan prediksi di halaman Prediksi Individu atau Prediksi CSV, lalu kembali ke
+  sini.</p>
+{% endif %}
+{% endblock %}

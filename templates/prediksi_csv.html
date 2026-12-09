@@ -1,0 +1,91 @@
+{% extends "base.html" %}{% block title %}Prediksi CSV{% endblock %}
+{% block content %}
+<h1>Prediksi banyak nasabah dari file CSV</h1>
+<p class="lead">Unggah file CSV berisi data nasabah (satu baris = satu nasabah). Website menghitung risiko gagal bayar
+  setiap baris, lalu hasilnya bisa diunduh.</p>
+
+<form method="post" enctype="multipart/form-data" action="{{ url_for('prediksi_csv.index') }}#hasil">
+  <fieldset>
+    <legend>1. Siapkan file</legend>
+    <p class="hint">File harus berisi 23 kolom yang sama dengan template (kolom tambahan seperti ID nasabah boleh ada
+      dan ikut tersimpan di hasil). Pemisah koma (,) atau titik koma (;). Maksimal {{ max_mb }} MB /
+      {{ '{:,}'.format(max_baris) }} baris.</p>
+    <a class="btn ghost" href="{{ url_for('prediksi_csv.template') }}">Unduh template CSV</a>
+  </fieldset>
+  <fieldset>
+    <legend>2. Unggah &amp; prediksi</legend>
+    <div class="fields">
+      <div><label for="file">File CSV</label>
+        <input type="file" id="file" name="file" accept=".csv,text/csv" required>
+      </div>
+      <div><label for="model">Model</label>
+        <select id="model" name="model">{% for m in models %}<option {{ 'selected' if m==nama_model }}>{{ m }}</option>
+          {% endfor %}</select>
+      </div>
+      <div class="align-end"><button type="submit">Prediksi semua baris</button></div>
+    </div>
+  </fieldset>
+</form>
+
+{% if errors %}
+<div class="err" id="hasil" role="alert">
+  <b>File belum bisa diproses.</b>
+  <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+  Perbaiki file lalu unggah lagi, atau mulai dari <a href="{{ url_for('prediksi_csv.template') }}">template CSV</a>.
+</div>
+{% endif %}
+
+{% if ringkasan %}
+<section id="hasil">
+  <h2 class="sub">Hasil: {{ ringkasan.file }}</h2>
+  <p class="lead">{{ '{:,}'.format(ringkasan.n) }} nasabah, {{ '{:,}'.format(ringkasan.n_risk) }} berisiko
+    ({{ '%.1f'|format(ringkasan.persen_risk) }}%) menurut {{ nama_model }} (batas keputusan
+    {{ '%.0f'|format(ringkasan.thr) }}%).</p>
+  <div class="kpis">
+    <div class="kpi"><small>Jumlah nasabah</small><b>{{ '{:,}'.format(ringkasan.n) }}</b></div>
+    <div class="kpi risk"><small>Berisiko</small><b>{{ '{:,}'.format(ringkasan.n_risk) }}</b></div>
+    <div class="kpi"><small>Aman</small><b>{{ '{:,}'.format(ringkasan.n - ringkasan.n_risk) }}</b></div>
+    <div class="kpi"><small>Rata-rata risiko</small><b>{{ '%.1f'|format(ringkasan.rata) }}%</b></div>
+  </div>
+
+  <div class="actions toolbar">
+    <a class="btn" href="{{ url_for('prediksi_csv.unduh', token=token) }}">Unduh hasil (CSV)</a>
+    <label class="inline"><input type="checkbox" id="only-risk"> Tampilkan yang berisiko saja</label>
+    <span class="hint">Hasil tercatat di <a href="{{ url_for('riwayat.index') }}">Riwayat</a>.</span>
+  </div>
+  {% if ringkasan.terpotong %}<p class="hint">Tabel hanya menampilkan {{ ringkasan.tampil }} baris pertama; file
+    unduhan berisi semua {{ '{:,}'.format(ringkasan.n) }} baris.</p>{% endif %}
+
+  <div class="card table-wrap">
+    <table id="tabel-hasil">
+      <tr>
+        <th>No</th>{% for c in kolom_ekstra %}<th>{{ c }}</th>{% endfor %}
+        <th>Limit (NT$)</th>
+        <th>Usia</th>
+        <th>Status bayar Sep</th>
+        <th>Risiko</th>
+        <th>Label</th>
+      </tr>
+      {% for r in baris %}<tr data-label="{{ r.label }}">
+        <td>{{ r.no }}</td>{% for v in r.ekstra %}<td>{{ v }}</td>{% endfor %}
+        <td>{{ '{:,.0f}'.format(r.limit) }}</td>
+        <td>{{ r.age|int }}</td>
+        <td>{{ r.pay1|int }}</td>
+        <td class="risk-cell"><span class="mini-bar"><span class="{{ 'high' if r.label == 'Berisiko' else 'low' }}"
+              style="width:{{ '%.1f'|format(r.risiko_persen) }}%"></span></span>{{ '%.1f'|format(r.risiko_persen) }}%
+        </td>
+        <td><span class="badge {{ 'high' if r.label == 'Berisiko' else 'low' }}">{{ r.label }}</span></td>
+      </tr>{% endfor %}
+    </table>
+  </div>
+</section>
+<script>
+  document.getElementById('only-risk').addEventListener('change', e => {
+    document.querySelectorAll('#tabel-hasil tr[data-label]').forEach(tr => {
+      tr.hidden = e.target.checked && tr.dataset.label !== 'Berisiko';
+    });
+  });
+</script>
+{% endif %}
+<p class="note">Hanya untuk demonstrasi akademik, bukan pengganti keputusan kredit yang sebenarnya.</p>
+{% endblock %}
