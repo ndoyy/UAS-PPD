@@ -1,0 +1,109 @@
+{% extends "base.html" %}{% block title %}Beranda{% endblock %}
+{% block content %}
+<h1 style="font-size:2.2rem">Pendeteksi Nasabah Berpotensi Gagal Bayar Kartu Kredit</h1>
+<p class="lead" style="font-size:1.05rem;max-width:72ch">Website ini memprediksi apakah seorang nasabah kartu kredit
+  berpotensi <b>gagal bayar pada bulan berikutnya</b>, berdasarkan data diri, riwayat status pembayaran, tagihan, dan
+  jumlah pembayaran selama enam bulan terakhir. Modelnya dilatih dengan dataset <i>Default of Credit Card Clients</i>
+  (UCI) dan merujuk pada penelitian Yeh &amp; Lien (2009).</p>
+
+<div class="kpis">
+  <div class="kpi"><small>Nasabah dalam data</small><b>{{ ribuan(n_total) }}</b></div>
+  <div class="kpi"><small>Fitur per nasabah</small><b>{{ n_fitur }}</b></div>
+  <div class="kpi"><small>Model yang dibandingkan</small><b>{{ n_model }}</b></div>
+  <div class="kpi risk"><small>Nasabah gagal bayar</small><b>{{ num(base) }}%</b></div>
+</div>
+
+<h2 class="sub">Mengapa ini penting?</h2>
+<div class="card" style="margin:12px 0 28px">
+  <p style="margin:0 0 10px">Bank menanggung kerugian ketika nasabah tidak sanggup membayar tagihan kartu kredit. Bank
+    sudah menyimpan riwayat pembayaran setiap nasabah, dan riwayat itu bisa dipelajari mesin untuk mengenali pola
+    nasabah yang cenderung gagal bayar. Dengan prediksi dini, bank dapat mengingatkan pembayaran, menyesuaikan limit,
+    atau menyiapkan penagihan sebelum kerugian terjadi.</p>
+  <p style="margin:0">Tantangannya, hanya sekitar {{ num(base, 0) }}% nasabah yang gagal bayar. Menebak semua nasabah
+    "aman" saja sudah benar sekitar {{ num(100 - base) }}%, tetapi tidak berguna. Karena itu model dinilai dengan
+    Recall, F1-Score, dan ROC-AUC, bukan akurasi saja.</p>
+</div>
+
+<h2 class="sub">Cara memakai website</h2>
+<div class="grid" style="margin:12px 0 28px">
+  <a class="card" href="{{ url_for('prediksi_individu.index') }}" style="text-decoration:none;color:inherit">
+    <small style="color:var(--muted)">LANGKAH 1</small>
+    <h3>Prediksi Individu</h3>
+    <p class="hint" style="margin:6px 0 0;font-size:.92rem">Isi data satu nasabah (atau klik "Isi contoh"), pilih model,
+      lalu lihat peluang gagal bayar dan labelnya: Aman atau Berisiko.</p>
+  </a>
+  <a class="card" href="{{ url_for('prediksi_csv.index') }}" style="text-decoration:none;color:inherit">
+    <small style="color:var(--muted)">LANGKAH 2</small>
+    <h3>Prediksi CSV</h3>
+    <p class="hint" style="margin:6px 0 0;font-size:.92rem">Unggah file CSV berisi banyak nasabah sekaligus, lalu
+      unduh hasilnya. Tersedia template CSV agar formatnya benar.</p>
+  </a>
+  <a class="card" href="{{ url_for('riwayat.index') }}" style="text-decoration:none;color:inherit">
+    <small style="color:var(--muted)">LANGKAH 3</small>
+    <h3>Riwayat</h3>
+    <p class="hint" style="margin:6px 0 0;font-size:.92rem">Semua prediksi yang pernah dibuat tercatat di sini
+      (waktu, model, hasil), bisa difilter dan diunduh.</p>
+  </a>
+  <a class="card" href="{{ url_for('dashboard.index') }}" style="text-decoration:none;color:inherit">
+    <small style="color:var(--muted)">LANGKAH 4</small>
+    <h3>Dashboard</h3>
+    <p class="hint" style="margin:6px 0 0;font-size:.92rem">Lihat gambaran data, perbandingan enam model, kurva ROC,
+      dan fitur yang paling menentukan prediksi.</p>
+  </a>
+</div>
+
+<h2 class="sub">Model yang tersedia</h2>
+<div class="card table-wrap" style="margin:12px 0 28px">
+  <table>
+    <thead>
+      <tr>
+        <th>Model</th>
+        <th>ROC-AUC</th>
+        <th>Threshold</th>
+        <th>Keterangan</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for n, m in ms.items() %}
+      <tr>
+        <td class="nowrap"><b>{{ n }}</b>{% if n == terbaik %} <span class="badge high" style="font-size:.7rem;padding:2px 10px">terbaik</span>{% endif %}</td>
+        <td>{{ num(m.roc_auc, 4) }}</td>
+        <td>{{ num(m.threshold, 2) }}</td>
+        <td style="font-size:.9rem">{{ {'Logistic Regression': 'Paling mudah dijelaskan lewat koefisien.',
+          'KNN': 'Membandingkan dengan nasabah paling mirip.',
+          'Naive Bayes': 'Cepat, tetapi cenderung terlalu percaya diri.',
+          'Decision Tree': 'Mudah dipahami, tetapi overfitting.',
+          'Random Forest': 'Gabungan banyak pohon keputusan.',
+          'Gradient Boosting': 'Pohon bertahap yang memperbaiki kesalahan sebelumnya.'}[n] }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2 class="sub">Cara membaca hasil</h2>
+<div class="grid" style="margin:12px 0 28px">
+  <div class="card">
+    <h3>Persentase risiko</h3>
+    <p class="hint" style="margin:6px 0 0;font-size:.92rem">Perkiraan peluang nasabah gagal bayar bulan depan.
+      Contoh: 30% berarti dari 100 nasabah dengan profil serupa, sekitar 30 diperkirakan gagal bayar.</p>
+  </div>
+  <div class="card">
+    <h3>Label Aman / Berisiko</h3>
+    <p class="hint" style="margin:6px 0 0;font-size:.92rem">"Berisiko" jika persentase mencapai threshold model.
+      Threshold tiap model berbeda (lihat tabel di atas). "Aman" berarti belum melewati batas, bukan jaminan pasti
+      lancar.</p>
+  </div>
+</div>
+
+<h2 class="sub">Keterbatasan</h2>
+<div class="card" style="margin:12px 0 0">
+  <ul class="expl" style="margin:0">
+    <li>Model mengenali <b>pola dari data</b>, bukan sebab-akibat. Hasilnya adalah alat bantu, bukan keputusan
+      akhir.</li>
+    <li>Data berasal dari nasabah di Taiwan tahun 2005, sehingga belum tentu sesuai untuk kondisi lain.</li>
+    <li>Recall model masih sekitar 36-55% pada threshold yang dipakai, jadi sebagian nasabah yang benar-benar gagal
+      bayar masih lolos dari deteksi.</li>
+  </ul>
+</div>
+{% endblock %}

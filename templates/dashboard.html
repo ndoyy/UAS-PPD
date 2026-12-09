@@ -1,0 +1,173 @@
+{% extends "base.html" %}{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+<p class="lead">Gambaran data yang dipakai melatih model, perbandingan keenam model, dan faktor yang paling menentukan
+  prediksi. Semua angka berasal dari hasil evaluasi pada data uji (20% data, 5.993 nasabah).</p>
+
+<div class="kpis">
+  <div class="kpi"><small>Nasabah dalam data</small><b>{{ ribuan(d.n_total) }}</b></div>
+  <div class="kpi risk"><small>Gagal bayar bulan berikutnya</small><b>{{ fmt(base) }}%</b></div>
+  <div class="kpi"><small>Model terbaik (ROC-AUC)</small><b style="font-size:1.35rem;padding-top:8px">{{ terbaik }}</b></div>
+  <div class="kpi"><small>ROC-AUC {{ terbaik }}</small><b>{{ fmt(ms[terbaik].roc_auc, 4) }}</b></div>
+</div>
+
+<h2 class="sub">1. Gambaran data</h2>
+<div class="grid">
+  <div class="card">
+    <h3>Data tidak seimbang</h3>
+    <div style="display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:center">
+      <div>{{ c.donut }}</div>
+      <p class="hint" style="margin:0;font-size:.92rem">Dari {{ ribuan(d.n_total) }} nasabah, hanya
+        <b>{{ ribuan(d.n_default) }}</b> ({{ fmt(base) }}%) yang gagal bayar. Jika model menebak <i>semua</i> nasabah
+        aman, akurasinya sudah {{ fmt(100 - base) }}%, tetapi tidak satu pun nasabah berisiko terdeteksi. Karena itu
+        model dinilai dengan Recall, F1, dan ROC-AUC, bukan akurasi saja.</p>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Status pembayaran bulan terakhir (PAY_1)</h3>
+    {{ c.pay1 }}
+    <p class="hint">Nasabah yang telat bayar 2 bulan atau lebih (PAY_1 ≥ 2) gagal bayar sekitar tiga kali lipat
+      dibanding rata-rata. Ini sejalan dengan hasil model: PAY_1 adalah fitur terpenting.
+      <br>Arti kode: -2 tidak ada tagihan, -1 lunas tepat waktu, 0 bayar minimum, 1 dst. telat n bulan.</p>
+  </div>
+  <div class="card">
+    <h3>Limit kredit</h3>
+    {{ c.limit }}
+    <p class="hint">Dibagi menjadi 5 kelompok sama besar (dalam ribuan NT$). Semakin besar limit, semakin kecil
+      tingkat gagal bayar.</p>
+  </div>
+  <div class="card">
+    <h3>Usia</h3>
+    {{ c.age }}
+    <p class="hint">Perbedaan antar kelompok usia tidak besar (sekitar 20-28%), jadi usia bukan pembeda yang
+      kuat.</p>
+  </div>
+</div>
+
+<h2 class="sub" style="margin-top:32px">2. Perbandingan enam model</h2>
+<div class="card wide table-wrap" style="margin-bottom:16px">
+  <table>
+    <thead>
+      <tr>
+        <th>Model</th>
+        <th>Threshold</th>
+        <th>Accuracy</th>
+        <th>Precision</th>
+        <th>Recall</th>
+        <th>F1-Score</th>
+        <th>ROC-AUC</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in tabel %}
+      <tr>
+        <td class="nowrap"><b>{{ r.nama }}</b></td>
+        <td>{{ fmt(r.thr, 2) }}</td>
+        {% for k in ['accuracy','precision','recall','f1','roc_auc'] %}
+        <td {% if r.top[k] %}style="background:#F3E6BE;font-weight:600" {% endif %}>{{ fmt(r[k], 4) }}</td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="hint" style="padding:12px 18px 14px;margin:0">Sel berwarna emas = nilai tertinggi di kolom itu.
+    Threshold adalah batas peluang untuk memutuskan nasabah "Berisiko". Logistic Regression (0,29), KNN (0,25), dan
+    Naive Bayes (0,71) memakai threshold hasil tuning di Modeling A; Decision Tree, Random Forest, dan Gradient
+    Boosting memakai 0,50 (tanpa tuning). Karena itu perbandingan Precision, Recall, dan F1 antar kedua kelompok
+    belum sepenuhnya setara. ROC-AUC tidak bergantung pada threshold, sehingga paling adil untuk membandingkan.</p>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h3>ROC-AUC tiap model</h3>
+    {{ c.auc }}
+    <p class="hint">Skala dimulai dari 0,5 (setara menebak acak). Model ensemble (Gradient Boosting dan Random
+      Forest) mampu membedakan nasabah gagal bayar paling baik. Decision Tree paling rendah karena overfitting.</p>
+  </div>
+  <div class="card">
+    <h3>Kurva ROC</h3>
+    {{ c.roc }}
+    <div style="display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.82rem;margin-top:6px">
+      {% for n in urut %}<span><i
+          style="display:inline-block;width:12px;height:12px;border-radius:3px;background:{{ colors[n] }};vertical-align:-1px"></i>
+        {{ n }} ({{ fmt(roc_auc[n].auc, 4) }})</span>{% endfor %}
+    </div>
+    <p class="hint" style="margin-top:8px">Makin melengkung ke kiri atas, makin baik. Garis putus-putus = tebakan
+      acak.</p>
+  </div>
+</div>
+
+<h2 class="sub" style="margin-top:32px">3. Hasil model pada data uji</h2>
+<form method="get" class="card" style="margin-bottom:16px">
+  <div class="actions">
+    <label for="model" style="margin:0"><b>Lihat hasil untuk model:</b></label>
+    <select id="model" name="model" style="width:auto" onchange="this.form.submit()">
+      {% for m in models %}<option {{ 'selected' if m==pilih }}>{{ m }}</option>{% endfor %}
+    </select>
+    <noscript><button type="submit">Tampilkan</button></noscript>
+  </div>
+</form>
+<div class="grid">
+  <div class="card">
+    <h3>Confusion matrix: {{ pilih }} (threshold {{ fmt(cm.thr, 2) }})</h3>
+    <table style="text-align:center;margin-top:8px">
+      <thead>
+        <tr>
+          <th></th>
+          <th style="text-align:center">Diprediksi Aman</th>
+          <th style="text-align:center">Diprediksi Berisiko</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th>Sebenarnya Aman</th>
+          <td style="background:#CFE8E3"><b>{{ ribuan(cm.tn) }}</b><br><small>benar</small></td>
+          <td style="background:#F6DCCC"><b>{{ ribuan(cm.fp) }}</b><br><small>salah tandai</small></td>
+        </tr>
+        <tr>
+          <th>Sebenarnya Gagal Bayar</th>
+          <td style="background:#F6DCCC"><b>{{ ribuan(cm.fn) }}</b><br><small>lolos tak terdeteksi</small></td>
+          <td style="background:#CFE8E3"><b>{{ ribuan(cm.tp) }}</b><br><small>terdeteksi</small></td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="hint" style="margin-top:12px">Dari {{ ribuan(cm.total_gagal) }} nasabah yang benar-benar gagal bayar,
+      model ini mendeteksi <b>{{ ribuan(cm.tp) }}</b> ({{ fmt(cm.recall * 100) }}%) dan melewatkan
+      <b>{{ ribuan(cm.fn) }}</b>. Dari nasabah yang ditandai berisiko, {{ fmt(cm.precision * 100) }}% benar-benar
+      gagal bayar.</p>
+  </div>
+  <div class="card">
+    <h3>Cara membaca</h3>
+    <ul class="expl">
+      <li><b>Recall</b>: dari nasabah yang benar-benar gagal bayar, berapa persen yang tertangkap. Bagi bank ini
+        penting, karena yang lolos berarti potensi kerugian.</li>
+      <li><b>Precision</b>: dari nasabah yang ditandai berisiko, berapa persen yang benar-benar gagal bayar.</li>
+      <li><b>F1-Score</b>: gabungan keduanya dalam satu angka.</li>
+      <li><b>Trade-off</b>: menurunkan threshold menaikkan Recall, tetapi lebih banyak nasabah baik yang salah
+        ditandai (Precision turun). Coba bandingkan Logistic Regression (threshold 0,29) dengan Gradient Boosting
+        (0,50) lewat pilihan model di atas.</li>
+    </ul>
+  </div>
+</div>
+
+<h2 class="sub" style="margin-top:32px">4. Fitur yang paling berpengaruh</h2>
+<div class="grid">
+  <div class="card">
+    <h3>Gradient Boosting (10 teratas)</h3>
+    {{ c.gb }}
+    <p class="hint">Nilai = seberapa besar kontribusi fitur pada keputusan model (total semua fitur = 1).
+      <b>PAY_1 saja menyumbang {{ fmt(top_pay1, 0) }}%</b>: status pembayaran bulan terakhir adalah penentu utama
+      apakah nasabah akan gagal bayar bulan depan.</p>
+  </div>
+  <div class="card">
+    <h3>Logistic Regression (koefisien terbesar)</h3>
+    {{ c.lr }}
+    <p class="hint">Koefisien positif (oranye) menaikkan risiko, negatif (hijau) menurunkan. Fitur sudah
+      distandarkan, jadi besarnya bisa dibandingkan. Hasilnya sejalan: PAY_1 paling dominan.</p>
+  </div>
+</div>
+
+<p class="note">Catatan: grafik "gagal bayar per kelompok" menggambarkan pola pada data, bukan hubungan sebab-akibat.
+  Dataset: Default of Credit Card Clients (UCI), nasabah kartu kredit di Taiwan tahun 2005, setelah dibersihkan
+  menjadi {{ ribuan(d.n_total) }} baris. Rujukan: Yeh &amp; Lien (2009).</p>
+{% endblock %}
