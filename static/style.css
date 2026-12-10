@@ -481,3 +481,151 @@ label.inline input {
         grid-template-columns: repeat(2, 1fr)
     }
 }
+
+/* ---- halaman Bandingkan Model (Orang 4) ---- */
+.hasil-banding {
+    margin-bottom: 24px
+}
+
+.hasil-banding h2 {
+    font-size: 1.3rem;
+    margin-bottom: 6px
+}
+
+.kol-grafik {
+    width: 55%
+}
+
+.banding-sel {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 200px
+}
+
+.banding-sel b {
+    min-width: 56px;
+    text-align: right
+}
+
+.banding-bar {
+    position: relative;
+    flex: 1;
+    height: 12px;
+    background: var(--line);
+    border-radius: 99px
+}
+
+.banding-bar span {
+    display: block;
+    height: 100%;
+    border-radius: 99px;
+    background: var(--ok)
+}
+
+.banding-bar span.high {
+    background: var(--bad)
+}
+
+.banding-bar i {
+    position: absolute;
+    top: -4px;
+    width: 2px;
+    height: 20px;
+    background: var(--ink)
+}
+
+.catatan {
+    margin: 8px 0 0
+}
+
+.pilih-model {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px
+}
+
+.contoh-bar {
+    margin-bottom: 16px
+}
+
+h2.judul-profil {
+    margin-top: 40px
+}
+
+.profil p {
+    margin: 8px 0
+}
+
+.profil dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    margin: 12px 0 0
+}
+
+.profil dt {
+    color: var(--muted);
+    font-size: .75rem
+}
+
+.profil dd {
+    margin: 0
+}
+
+.profil .top dd {
+    font-weight: 600
+}
+
+/* layar HP: tiap model jadi satu blok agar persen dan keputusan tidak terpotong */
+@media(max-width:600px) {
+    table.banding tr {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 6px 12px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line)
+    }
+
+    table.banding tr:first-child,
+    table.banding td:nth-child(3) {
+        display: none
+    }
+
+    table.banding td {
+        padding: 0;
+        border: 0
+    }
+
+    table.banding td:nth-child(2) {
+        grid-column: 1/-1;
+        grid-row: 2
+    }
+
+    table.banding td:nth-child(4) {
+        grid-column: 2;
+        grid-row: 1
+    }
+}
+
+/* menu dibungkus ke baris baru di layar sempit supaya tidak bertumpuk */
+@media(max-width:1000px) {
+    .nav {
+        flex-direction: column;
+        align-items: flex-start;
+        height: auto;
+        padding-top: 12px;
+        padding-bottom: 8px;
+        gap: 4px
+    }
+
+    .nav nav {
+        display: flex;
+        flex-wrap: wrap;
+        column-gap: 20px
+    }
+
+    .nav nav a {
+        margin-left: 0
+    }
+}
