@@ -20,6 +20,7 @@ memakai model machine learning yang dikembangkan pada proyek UTS Penambangan Dat
 | Prediksi CSV | `/prediksi-csv/` | Unggah CSV banyak nasabah, validasi, tabel hasil, unduh hasil dan template |
 | Riwayat | `/riwayat/` | Catatan semua prediksi (waktu, model, hasil) dengan filter dan unduh |
 | Dashboard | `/dashboard/` | Gambaran data, perbandingan 6 model, kurva ROC, confusion matrix, fitur paling berpengaruh |
+| Bandingkan Model | `/bandingkan/` | Satu nasabah diprediksi 2 sampai 6 model berdampingan, plus kelebihan tiap model |
 
 ## Cara menjalankan
 
@@ -32,6 +33,24 @@ Model sudah tersimpan di `models/`, jadi tidak perlu melatih ulang. Dua skrip op
     python build_dashboard_data.py    # buat ulang data/dashboard.json (jalankan jika model dilatih ulang)
 
 Versi `scikit-learn` dikunci di `requirements.txt` sama dengan saat model disimpan, supaya model bisa dimuat tanpa error.
+
+Butuh Python 3.12 atau lebih baru.
+
+## Deploy online (Render)
+
+1. Masuk ke [render.com](https://render.com) memakai akun GitHub.
+2. Pilih **New > Web Service > Public Git Repository**, isi `https://github.com/ndoyy/UAS-PPD`.
+3. Isi Build Command `pip install -r requirements.txt`, Start Command `gunicorn app:app --workers 1 --threads 4 --timeout 120`,
+   pilih paket **Free**, lalu tambahkan environment variable `PYTHON_VERSION=3.12.8` dan `TZ=Asia/Jakarta`.
+
+Pengaturan yang sama tersimpan di `render.yaml` (untuk **New > Blueprint**, khusus pemilik repo).
+
+Catatan paket gratis: server tidur setelah sekitar 15 menit tidak dipakai (buka website beberapa menit sebelum demo),
+dan `riwayat.csv` terhapus setiap server dimulai ulang.
+
+## Cadangan demo
+
+Tangkapan layar semua halaman ada di `cadangan_demo/`. Tanpa internet, aplikasi juga bisa dijalankan lokal dengan `python app.py`.
 
 ## Struktur folder
 

@@ -1,6 +1,9 @@
-flask>=3.0
-pandas
-numpy
-joblib
-# versi dikunci sama dengan saat model disimpan (menghindari peringatan/error saat unpickle)
-scikit-learn==1.9.1
+# Versi dikunci supaya model di models/ bisa dimuat sama persis di komputer lain dan server.
+# Butuh Python 3.12 atau lebih baru.
+flask==3.1.3
+pandas==3.1.2
+numpy==2.5.5
+scipy==1.18.1
+joblib==1.6.0
+scikit-learn==1.9.1  # sama dengan saat model disimpan (lihat models/meta.json)
+gunicorn==23.0.0     # server untuk deploy online (tidak dipakai saat menjalankan di Windows)

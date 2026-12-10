@@ -1,0 +1,113 @@
+{% extends "base.html" %}{% block title %}Bandingkan Model{% endblock %}
+{% block content %}
+<h1>Bandingkan model</h1>
+<p class="lead">Isi data satu nasabah, pilih {{ min_model }} sampai {{ models|length }} model, lalu lihat prediksinya
+  berdampingan.</p>
+
+{% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+{% if hasil %}
+<section id="hasil" class="card hasil-banding">
+  <h2>{{ ringkas }}</h2>
+  <p class="hint">Setiap model bisa menghasilkan keputusan berbeda karena cara belajarnya berbeda dan batas
+    keputusannya tidak sama. Label Berisiko muncul jika peluang mencapai batas (garis tegak) milik model itu.</p>
+  <div class="table-wrap">
+    <table class="banding">
+      <tr>
+        <th>Model</th>
+        <th class="kol-grafik">Peluang gagal bayar</th>
+        <th>Batas</th>
+        <th>Keputusan</th>
+      </tr>
+      {% for r in hasil %}
+      <tr>
+        <td class="nowrap">{{ r.model }}</td>
+        <td>
+          <div class="banding-sel">
+            <div class="banding-bar" aria-hidden="true">
+              <span class="{{ 'high' if r.label == 'Berisiko' }}" style="width:{{ '%.1f'|format(r.risiko_persen) }}%"></span>
+              <i style="left:{{ '%.0f'|format(r.threshold*100) }}%"></i>
+            </div>
+            <b>{{ num(r.risiko_persen) }}%</b>
+          </div>
+        </td>
+        <td>{{ '%.0f'|format(r.threshold*100) }}%</td>
+        <td><span class="badge {{ 'high' if r.label == 'Berisiko' else 'low' }}">{{ r.label }}</span></td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% for r in hasil if ms[r.model].note %}<p class="hint catatan">{{ ms[r.model].note }}</p>{% endfor %}
+</section>
+{% endif %}
+
+<form method="post" action="#hasil">
+  <fieldset>
+    <legend>Model yang dibandingkan</legend>
+    <div class="pilih-model">
+      {% for m in models %}
+      <label class="inline"><input type="checkbox" name="model" value="{{ m }}" {{ 'checked' if m in dipilih }}> {{ m }}</label>
+      {% endfor %}
+    </div>
+  </fieldset>
+
+  <div class="actions contoh-bar">
+    {% for c in contoh %}
+    <button type="button" class="ghost" data-contoh="{{ loop.index0 }}">Isi contoh {{ 'berisiko' if loop.first else 'aman' }}</button>
+    {% endfor %}
+    <span id="contoh-info" class="hint" aria-live="polite"></span>
+  </div>
+
+  {% for g in groups %}
+  <fieldset>
+    <legend>{{ loop.index }}. {{ g }}</legend>
+    {% if g == 'Status pembayaran' %}<p class="hint">{{ pay_help }}</p>{% endif %}
+    <div class="fields">
+      {% for f in fields if f.group == g %}
+      <div><label for="{{ f.name }}">{{ f.label }}</label>
+        {% if f.kind == 'select' %}
+        <select id="{{ f.name }}" name="{{ f.name }}">{% for k, v in f.options.items() %}<option value="{{ k }}"
+            {{ 'selected' if values[f.name]|string|int(-99)==k }}>{{ v }}</option>{% endfor %}</select>
+        {% else %}
+        <input type="number" id="{{ f.name }}" name="{{ f.name }}" min="{{ f.min }}" max="{{ f.max }}"
+          step="{{ f.step }}" value="{{ values[f.name] }}" required>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </fieldset>
+  {% endfor %}
+  <div class="actions">
+    <button type="submit">Bandingkan</button>
+  </div>
+</form>
+
+<h2 class="sub judul-profil">Kelebihan tiap model</h2>
+<p class="hint">Angka diukur pada data uji (hasil UTS) dengan batas keputusan masing-masing model. Angka tebal =
+  tertinggi di antara enam model.</p>
+<div class="grid">
+  {% for p in profil %}
+  <article class="card profil">
+    <h3>{{ p.nama }}</h3>
+    <p><strong>Kelebihan:</strong> {{ p.kelebihan }}</p>
+    <p><strong>Kekurangan:</strong> {{ p.kekurangan }}</p>
+    <dl>
+      {% for m in p.metrik %}
+      <div class="{{ 'top' if m.top }}">
+        <dt>{{ m.label }}</dt>
+        <dd>{{ m.nilai }}</dd>
+      </div>
+      {% endfor %}
+    </dl>
+  </article>
+  {% endfor %}
+</div>
+<p class="note">Hanya untuk demonstrasi akademik, bukan pengganti keputusan kredit yang sebenarnya.</p>
+<script>
+  const CONTOH = {{ contoh| tojson }};
+  document.querySelectorAll('[data-contoh]').forEach(tombol => tombol.addEventListener('click', () => {
+    const c = CONTOH[tombol.dataset.contoh];
+    for (const [k, v] of Object.entries(c.data)) { const el = document.getElementById(k); if (el) el.value = v; }
+    document.getElementById('contoh-info').textContent = c.judul;
+  }));
+</script>
+{% endblock %}
